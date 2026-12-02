@@ -4,6 +4,13 @@
 
 The tracker now grounds everything it writes in retrieved resume evidence and includes a tool-using agent. Commands and raw output are in [VERIFY.md](VERIFY.md).
 
+| What | Result |
+|---|---|
+| Retrieval on 39 labelled job requirements (BM25 + pgvector, RRF, cross-encoder) | recall@3 1.0, MRR 0.969 |
+| Claim faithfulness of cited cover letters, 50-case eval harness | 0.72 -> 0.90 |
+| Prompt-injection resistance (hidden instructions in job posts) | 1/5 -> 5/5 |
+| LangGraph agent, 29 fixture tasks | 27/29 passed on fresh runs (28/29 on a later run); 0 writes without human approval |
+
 - **Hybrid retrieval:** BM25 + pgvector dense search, Reciprocal Rank Fusion, cross-encoder rerank. On 39 labelled requirements: recall@3 1.0, MRR 0.969.
 - **Cited, evidence-gated generation:** cover letters cite chunk ids; requirements without evidence are listed as gaps, never claimed. On a 50-case eval harness, claim faithfulness rose 0.72 -> 0.90 and prompt-injection resistance 1/5 -> 5/5.
 - **LangGraph agent** (`python -m src.agent "find remote python backend jobs and shortlist the best 3"`): 5 typed tools (search, fetch, analyze_fit, tailor_bullets, save_to_tracker), retries with backoff, reflection, step budget, SQLite checkpoints, and a human-in-the-loop interrupt before any write. Streaming API at `/api/agent/run` and `/api/agent/resume`.
