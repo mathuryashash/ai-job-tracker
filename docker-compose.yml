@@ -54,6 +54,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        REQUIREMENTS: requirements-streamlit.txt
     profiles: ["streamlit"]
     ports:
       - "8501:8501"

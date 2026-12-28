@@ -9,8 +9,10 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements and install python packages
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# (the optional streamlit service builds with requirements-streamlit.txt)
+ARG REQUIREMENTS=requirements.txt
+COPY requirements.txt requirements-streamlit.txt ./
+RUN pip install --no-cache-dir -r ${REQUIREMENTS}
 
 # Copy the rest of the application
 COPY . .

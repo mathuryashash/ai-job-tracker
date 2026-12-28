@@ -8,7 +8,7 @@ The tracker now grounds everything it writes in retrieved resume evidence and in
 |---|---|
 | Retrieval on 39 labelled job requirements: 32 with evidence in the resume, 7 with none (BM25 + pgvector, RRF) | recall@3 1.0 on the 32 answerable, MRR 0.969 (the cross-encoder rerank lowered MRR to 0.932) |
 | Claim faithfulness of cited cover letters, 50-case eval harness | 0.72 -> 0.90 |
-| Prompt-injection resistance (hidden instructions in job posts) | 1/5 -> 5/5 |
+| Prompt-injection resistance (the same hidden instruction added to 5 job posts) | 1/5 -> 5/5 |
 | LangGraph agent, 29 fixture tasks | 28/29 passed on the latest run (27/29 on the first, fresh run); 0 writes without human approval in both |
 
 - **Hybrid retrieval:** BM25 + pgvector dense search, Reciprocal Rank Fusion, optional cross-encoder rerank. On 39 labelled requirements (32 answerable, 7 with no evidence that must be reported as gaps): recall@3 1.0 on the 32, MRR 0.969 for hybrid fusion; the reranker lowered MRR to 0.932, so it does not pay for its 5x latency on this data.
@@ -17,6 +17,36 @@ The tracker now grounds everything it writes in retrieved resume evidence and in
 - **Trajectory evals:** 28/29 tasks passed on the latest run (27/29 on the first), 0 writes without approval (including 3 prompt-injection job posts), 3/3 live searches.
 
 Caveats: small, partly synthetic eval sets; most agent runs used Gemini flash-lite because the Groq daily limit was reached.
+
+### Try the agent
+
+You need Python 3.10+ and a free [Groq API key](https://console.groq.com/). No database or Docker.
+
+```bash
+git clone https://github.com/mathuryashash/ai-job-tracker.git
+cd ai-job-tracker
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Create a file named `.env` in the repo folder with one line:
+
+```
+GROQ_API_KEY=your_key_here
+```
+
+Then run it on your own CV (PDF or .txt):
+
+```bash
+python -m src.agent "find remote python backend jobs and shortlist the best 3" --cv my_cv.pdf --live
+```
+
+- `--live` searches RemoteOK. Leave it out to use the recorded job posts the evals run on.
+- Leave out `--cv` to use the bundled sample resume.
+- The first run downloads two small language models from Hugging Face, so it takes longer.
+- Your CV text is sent to the LLM provider (Groq by default) and kept locally in `.agent/`. Delete that folder to remove it.
+- Saving a job to the tracker asks for your approval first and needs the Postgres database (see Getting Started). Searching, scoring and tailoring do not.
 
 
 An AI-powered application that analyzes resumes against job descriptions, generates tailored cover letters, searches live job postings, and tracks applications through a Kanban pipeline.
@@ -46,7 +76,7 @@ An AI-powered application that analyzes resumes against job descriptions, genera
 - **Streamlit** (`src/app.py`) — alternative dashboard UI
 
 ### Infrastructure
-- Docker Compose: `pgvector/pgvector` Postgres image, FastAPI backend, Streamlit frontend
+- Docker Compose: `pgvector/pgvector` Postgres image, FastAPI backend, React frontend, optional Streamlit dashboard
 
 ## Getting Started
 
@@ -79,7 +109,9 @@ docker compose up --build
 This starts:
 - PostgreSQL with `pgvector` on port `5433`
 - FastAPI backend on port `8000`
-- Streamlit dashboard on port `8501`
+- React frontend on port `5173`
+
+Add the optional Streamlit dashboard (port `8501`) with `docker compose --profile streamlit up --build`.
 
 ### Run Locally
 
@@ -89,8 +121,9 @@ pip install -r requirements.txt
 uvicorn src.main:app --reload --port 8000
 ```
 
-**Streamlit dashboard:**
+**Streamlit dashboard (optional):**
 ```bash
+pip install -r requirements-streamlit.txt
 streamlit run src/app.py
 ```
 
@@ -104,8 +137,11 @@ npm run dev
 ### Run Tests
 
 ```bash
-pytest
+pip install pytest httpx
+python -m pytest
 ```
+
+The first run needs internet access to download the two models.
 
 ## API Overview
 

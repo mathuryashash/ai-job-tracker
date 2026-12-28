@@ -119,7 +119,8 @@ timeout caused by 429 retries made `/api/analyze` return 500.
 - The judge is an LLM (Gemini flash-lite), not human labels or RAGAS. Faithfulness numbers inherit its errors.
 - The generator writes letters that still overstate some facts: cited-chunk precision is 0.872 (for example, it can say a skills-list item
   was "in production"). The lexical guard catches unsupported *skills*, not overstated *depth*.
-- The injection sanitiser is regex-based. It catches the 5 phrasings tested, not every possible attack.
+- The injection sanitiser is regex-based. All 5 injection cases use the same hidden instruction on different job posts, so 5/5
+  covers one wording; a differently worded attack could get past it.
   The JD-paste defence only catches verbatim copies.
 - The cross-encoder hurts top-1 ranking in this domain (MRR 0.932 vs 0.969 for RRF alone). A domain-tuned reranker was not tried.
 - The "project-description knowledge base" was not built: only resume chunks are indexed.
