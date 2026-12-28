@@ -85,7 +85,9 @@ def main(argv=None) -> int:
             ap.error(str(e))
     elif not a.resume:
         print("Using the bundled sample resume. Pass --cv my_cv.pdf to use yours.", file=sys.stderr)
-    logging.getLogger("sentence_transformers").setLevel(logging.WARNING)   # hides a progress bar per embedding
+    # Only the agent's steps on screen: no HTTP logs, no progress bar per embedding.
+    logging.basicConfig(level=logging.WARNING)
+    logging.getLogger().setLevel(logging.WARNING)
 
     graph = build_graph(sqlite_checkpointer())
     if a.resume:
