@@ -1,7 +1,6 @@
 fastapi
 uvicorn
 python-multipart
-streamlit
 pydantic
 pydantic-settings
 langgraph
@@ -14,7 +13,6 @@ sentence-transformers
 psycopg2-binary
 pgvector
 pypdf
-plotly
 requests
 cryptography
 rank-bm25

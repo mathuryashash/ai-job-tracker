@@ -76,7 +76,7 @@ An AI-powered application that analyzes resumes against job descriptions, genera
 - **Streamlit** (`src/app.py`) — alternative dashboard UI
 
 ### Infrastructure
-- Docker Compose: `pgvector/pgvector` Postgres image, FastAPI backend, Streamlit frontend
+- Docker Compose: `pgvector/pgvector` Postgres image, FastAPI backend, React frontend, optional Streamlit dashboard
 
 ## Getting Started
 
@@ -109,7 +109,9 @@ docker compose up --build
 This starts:
 - PostgreSQL with `pgvector` on port `5433`
 - FastAPI backend on port `8000`
-- Streamlit dashboard on port `8501`
+- React frontend on port `5173`
+
+Add the optional Streamlit dashboard (port `8501`) with `docker compose --profile streamlit up --build`.
 
 ### Run Locally
 
@@ -119,8 +121,9 @@ pip install -r requirements.txt
 uvicorn src.main:app --reload --port 8000
 ```
 
-**Streamlit dashboard:**
+**Streamlit dashboard (optional):**
 ```bash
+pip install -r requirements-streamlit.txt
 streamlit run src/app.py
 ```
 

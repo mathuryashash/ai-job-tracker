@@ -1,0 +1,4 @@
+# Optional Streamlit dashboard (src/app.py)
+-r requirements.txt
+streamlit
+plotly
