@@ -2,15 +2,34 @@
 
 Streams each step. When the agent wants to write (save_to_tracker) the run pauses; answer y/n,
 or resume later with:  python -m src.agent --resume <thread_id> --decision approve|reject
+
+Use your own CV with --cv my_cv.pdf (otherwise the bundled sample resume is scored).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 import uuid
 
 from .graph import build_graph, initial_state, resume_input, sqlite_checkpointer, stream_run
+
+
+def read_cv(path: str) -> str:
+    """Text of a PDF or plain-text CV. Raises ValueError with a readable message if there is none."""
+    try:
+        if path.lower().endswith(".pdf"):
+            import pypdf
+            text = "\n".join(pg.extract_text() or "" for pg in pypdf.PdfReader(path).pages)
+        else:
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+    except Exception as e:
+        raise ValueError(f"could not read {path}: {e}") from e
+    if not text.strip():
+        raise ValueError(f"no text found in {path} (is it a scanned image?)")
+    return text
 
 
 def _print(ev: dict) -> None:
@@ -47,7 +66,8 @@ def _print(ev: dict) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m src.agent")
     ap.add_argument("task", nargs="?")
-    ap.add_argument("--resume", metavar="THREAD_ID")
+    ap.add_argument("--cv", metavar="FILE", help="your CV as .pdf or .txt (default: the bundled sample resume)")
+    ap.add_argument("--resume", metavar="THREAD_ID", help="continue a paused run")
     ap.add_argument("--decision", choices=["approve", "reject"])
     ap.add_argument("--auto", choices=["approve", "reject"], help="answer approval prompts automatically")
     ap.add_argument("--live", action="store_true", help="search live job boards instead of recorded fixtures")
@@ -57,6 +77,15 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if not a.task and not a.resume:
         ap.error("give a task or --resume THREAD_ID")
+    cv_text = None
+    if a.cv:
+        try:
+            cv_text = read_cv(a.cv)
+        except ValueError as e:
+            ap.error(str(e))
+    elif not a.resume:
+        print("Using the bundled sample resume. Pass --cv my_cv.pdf to use yours.", file=sys.stderr)
+    logging.getLogger("sentence_transformers").setLevel(logging.WARNING)   # hides a progress bar per embedding
 
     graph = build_graph(sqlite_checkpointer())
     if a.resume:
@@ -64,7 +93,7 @@ def main(argv=None) -> int:
     else:
         thread = "cli-" + uuid.uuid4().hex[:8]
         faults = dict(f.split("=", 1) for f in a.fault)
-        inp = initial_state(a.task, max_steps=a.max_steps, use_fixtures=not a.live, faults=faults)
+        inp = initial_state(a.task, resume_text=cv_text, max_steps=a.max_steps, use_fixtures=not a.live, faults=faults)
     print(f"thread_id: {thread}")
     while True:
         paused = False

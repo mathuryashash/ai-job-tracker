@@ -190,7 +190,10 @@ class ChatClient:
                 if r.status_code == 400 and attempt == 0 and "tool" in text.lower():
                     continue
                 break   # other 4xx: try the next provider
-        raise LLMUnavailable("; ".join(errors[-6:]) or "all provider keys hit their daily cap or none configured")
+        if not any(self.keys.get(p) for p in self.providers):
+            raise LLMUnavailable("no API key found. Get a free one at https://console.groq.com and put "
+                                 "GROQ_API_KEY=... in a .env file in the repo root")
+        raise LLMUnavailable("; ".join(errors[-6:]) or "all provider keys hit their daily cap")
 
     def _sleep(self, attempt: int, retry_after: Optional[str] = None):
         with self._lock:

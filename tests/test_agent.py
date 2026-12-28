@@ -7,7 +7,6 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 from src.agent import graph as G  # noqa: E402
 from src.agent import llm as L  # noqa: E402
@@ -511,3 +510,32 @@ def test_fetch_job_refuses_unknown_hosts_in_live_mode(monkeypatch):
         out = T.run_tool(c, "fetch_job", {"url_or_id": url})
         assert out["ok"] is False and out["error"]["type"] == "bad_request", url
     assert called == []
+
+
+def test_missing_api_key_error_says_what_to_do(tmp_path):
+    c = L.ChatClient(keys={"groq": [], "gemini": [], "nim": []}, cache_dir=str(tmp_path))
+    with pytest.raises(L.LLMUnavailable, match="GROQ_API_KEY"):
+        c.chat([{"role": "user", "content": "hi"}])
+
+
+def test_cli_scores_the_cv_it_is_given(tmp_path, monkeypatch):
+    from src.agent import __main__ as cli
+    cv = tmp_path / "cv.txt"
+    cv.write_text("Asha Rao\nPython, Kafka", encoding="utf-8")
+    seen = []
+    monkeypatch.setattr(cli, "build_graph", lambda cp: None)
+    monkeypatch.setattr(cli, "sqlite_checkpointer", lambda: None)
+    monkeypatch.setattr(cli, "stream_run", lambda g, inp, thread: seen.append(inp) or [])
+    assert cli.main(["find jobs", "--cv", str(cv)]) == 0
+    assert seen[0]["resume_text"] == "Asha Rao\nPython, Kafka"
+    assert cli.main(["find jobs"]) == 0
+    assert "John Doe" in seen[1]["resume_text"]
+
+
+def test_cli_rejects_an_unreadable_cv(tmp_path):
+    from src.agent import __main__ as cli
+    empty = tmp_path / "empty.txt"
+    empty.write_text("  ", encoding="utf-8")
+    for bad in (empty, tmp_path / "missing.pdf"):
+        with pytest.raises(SystemExit):
+            cli.main(["find jobs", "--cv", str(bad)])
